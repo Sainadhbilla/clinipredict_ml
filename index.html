@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive Disease Prediction Dashboard based on clinical patient data using Machine Learning classification algorithms (Logistic Regression, SVM, Random Forest, and XGBoost).">
+    <title>CliniPredict ML - Disease Prediction Dashboard</title>
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="dashboard-header">
+        <div class="logo-container">
+            <span class="logo-icon">🩺</span>
+            <div>
+                <h1 class="app-title">CliniPredict ML</h1>
+                <p class="app-subtitle">Clinical Disease Risk Assessment & Model Comparer</p>
+            </div>
+        </div>
+        <div class="dataset-navigation" id="dataset-selector-tabs">
+            <button class="dataset-btn active" data-key="diabetes">
+                <span class="nav-icon">💧</span> Diabetes Risk
+            </button>
+            <button class="dataset-btn" data-key="heart">
+                <span class="nav-icon">❤️</span> Heart Disease
+            </button>
+            <button class="dataset-btn" data-key="breast">
+                <span class="nav-icon">🔬</span> Breast Cancer
+            </button>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <!-- Input section: dynamic form based on selected dataset -->
+        <section class="card form-section" aria-labelledby="form-section-title">
+            <div class="card-header">
+                <h2 id="form-section-title" class="card-title">Patient Diagnostic Parameters</h2>
+                <button id="btn-reset-form" class="btn btn-secondary">Reset Defaults</button>
+            </div>
+            
+            <div class="dataset-info-box">
+                <h3 id="dataset-title" class="dataset-info-title">Diabetes Prediction</h3>
+                <p id="dataset-desc" class="dataset-info-desc">Predict the risk of diabetes based on diagnostic measurements like glucose, blood pressure, BMI, etc.</p>
+            </div>
+
+            <!-- Error banner for invalid inputs -->
+            <div id="input-error-banner" class="alert alert-warning hidden">
+                ⚠️ Some parameters are outside the normal clinical ranges. Prediction may be less reliable.
+            </div>
+
+            <form id="prediction-form" class="prediction-form" onsubmit="event.preventDefault();">
+                <!-- Injected dynamically via JS -->
+            </form>
+        </section>
+
+        <!-- Output section: real-time predictions & model comparison -->
+        <section class="results-section" aria-labelledby="results-section-title">
+            <h2 id="results-section-title" class="sr-only">Diagnostic Predictions</h2>
+            
+            <!-- Gauge & Consensus Card -->
+            <div class="card consensus-card">
+                <div class="card-header">
+                    <h3 class="card-title">Consensus Risk Assessment</h3>
+                </div>
+                <div class="consensus-layout">
+                    <div class="gauge-container">
+                        <svg class="gauge-svg" viewBox="0 0 100 50">
+                            <!-- Gauge background arc -->
+                            <path class="gauge-bg-arc" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="8" stroke-linecap="round"></path>
+                            <!-- Colored segments gradient/fill logic will be handled via rotate on the indicator needle -->
+                        </svg>
+                        <!-- Rotating Gauge needle -->
+                        <div class="gauge-dial">
+                            <div class="gauge-needle" id="gauge-fill"></div>
+                        </div>
+                        <div class="gauge-center-val" id="gauge-value">0%</div>
+                    </div>
+                    <div class="consensus-details">
+                        <div class="consensus-label">Aggregate Probability Index</div>
+                        <div class="consensus-status risk-low" id="consensus-status">Healthy / Low Risk</div>
+                        <p class="consensus-desc">
+                            Based on consensus voting across all active models: 
+                            <strong id="consensus-risk">0 of 4 Models</strong> indicate elevated risk.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparative probability progress indicators -->
+            <div class="card sub-models-card">
+                <div class="card-header">
+                    <h3 class="card-title">Algorithm-Specific Forecasts</h3>
+                </div>
+                <div class="mini-cards-grid">
+                    <div class="model-mini-card" id="card-lr">
+                        <div class="model-name-label">Logistic Regression</div>
+                        <div class="model-prob-value" id="val-lr">0%</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="val-lr-bar"></div>
+                        </div>
+                    </div>
+                    <div class="model-mini-card" id="card-svm">
+                        <div class="model-name-label">SVM (RBF Kernel)</div>
+                        <div class="model-prob-value" id="val-svm">0%</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="val-svm-bar"></div>
+                        </div>
+                    </div>
+                    <div class="model-mini-card" id="card-rf">
+                        <div class="model-name-label">Random Forest</div>
+                        <div class="model-prob-value" id="val-rf">0%</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="val-rf-bar"></div>
+                        </div>
+                    </div>
+                    <div class="model-mini-card" id="card-xgb">
+                        <div class="model-name-label">XGBoost / GB</div>
+                        <div class="model-prob-value" id="val-xgb">0%</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="val-xgb-bar"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual comparisons chart card -->
+            <div class="card comparison-chart-card">
+                <div class="card-header">
+                    <h3 class="card-title">Risk Probability Comparison</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-comparison"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Full page row: Explanation and Performance Analysis -->
+        <section class="card explanation-section" aria-labelledby="explanation-title">
+            <div class="card-header">
+                <h2 id="explanation-title" class="card-title">Explainability & Diagnostic Drivers</h2>
+            </div>
+            <div class="explanation-grid">
+                <div class="explanation-chart-box">
+                    <h3 class="subsection-title">Clinical Feature Contributions (SHAP/Coefficients)</h3>
+                    <p class="section-subtext">Quantifies how much each patient parameter pushes the risk prediction higher (positive values, red) or lower (negative values, green) relative to the dataset average baseline.</p>
+                    <div class="chart-container large-chart">
+                        <canvas id="chart-explanation"></canvas>
+                    </div>
+                </div>
+                <div class="explanation-details-box">
+                    <h3 class="subsection-title">Interpretation Guidelines</h3>
+                    <ul class="guidelines-list">
+                        <li>
+                            <span class="guide-tag badge-red">Red Bars</span> indicate diagnostic factors that are higher or lower than the clinical norm, driving the models to report a <strong>higher possibility</strong> of disease.
+                        </li>
+                        <li>
+                            <span class="guide-tag badge-green">Green Bars</span> indicate factors that align with healthy patient thresholds, driving the models to report a <strong>lower possibility</strong> of disease.
+                        </li>
+                        <li>
+                            <strong>Consensus Voting:</strong> If at least 3 models report risk probabilities &ge; 50%, a referral for complete medical screening is highly recommended.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Model Evaluation Metrics Card -->
+        <section class="card metrics-section" aria-labelledby="metrics-title">
+            <div class="card-header">
+                <h2 id="metrics-title" class="card-title">Model Performance & Validation Metrics</h2>
+            </div>
+            <div class="metrics-grid">
+                <div class="table-container">
+                    <h3 class="subsection-title">Test Set Evaluation Metrics</h3>
+                    <table class="metrics-table">
+                        <thead>
+                            <tr>
+                                <th>Algorithm</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1-Score</th>
+                                <th>ROC-AUC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metrics-table-body">
+                            <!-- Injected dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="chart-box">
+                    <h3 class="subsection-title">Comparative Performance (Accuracy vs. F1)</h3>
+                    <div class="chart-container small-chart">
+                        <canvas id="chart-metrics"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-box">
+                    <h3 class="subsection-title">Validation ROC Curves</h3>
+                    <div class="chart-container small-chart">
+                        <canvas id="chart-roc"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="dashboard-footer">
+        <p>&copy; 2026 CliniPredict ML. All Rights Reserved. For informational and educational purposes only. Diagnostic systems should not be used as professional medical advice.</p>
+    </footer>
+
+    <!-- Load order: data first, then app controller -->
+    <script src="models_data.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
