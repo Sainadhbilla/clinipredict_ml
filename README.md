@@ -1,0 +1,2 @@
+CliniPredict ML is an interactive, high-fidelity clinical decision support dashboard that evaluates patient health data to predict the likelihood of three major medical conditions: Diabetes, Heart Disease, and Breast Cancer.
+The goal of this project is to provide doctors, researchers, or users with a real-time risk assessment tool that runs multiple machine learning algorithms simultaneously, averages their outcomes for a consensus decision, and explains why a particular prediction was made.
